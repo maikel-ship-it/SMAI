@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMAI — Sistema de Monitoreo de Nivel</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blanco: #ffffff;
+    --gris-claro: #f4f4f4;
+    --gris-borde: #e0e0e0;
+    --gris-texto: #888;
+    --negro: #111111;
+    --verde: #22c55e;
+    --amarillo: #f59e0b;
+    --rojo: #ef4444;
+    --verde-bg: #dcfce7;
+    --amarillo-bg: #fef3c7;
+    --rojo-bg: #fee2e2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: #0d1b2a;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--negro);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 36px;
+    border-bottom: 1.5px solid rgba(200,230,245,0.12);
+    position: sticky;
+    top: 0;
+    background: #0d1b2a;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: #c8e6f5;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 22px; height: 22px; }
+
+  .logo-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #fff;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: rgba(200,230,245,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  #btn-conectar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    background: rgba(200,230,245,0.1);
+    border: 1.5px solid rgba(200,230,245,0.2);
+    color: #c8e6f5;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  #btn-conectar:hover { opacity: .8; }
+  #btn-conectar.conectado { background: var(--verde); color: white; }
+  #btn-conectar.error { background: var(--rojo); }
+
+  .estado-conexion {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: rgba(200,230,245,0.4);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gris-borde);
+    transition: background .4s;
+  }
+  .dot.activo { background: var(--verde); animation: pulso 1.6s infinite; }
+  .dot.error { background: var(--rojo); }
+
+  @keyframes pulso {
+    0%,100% { opacity: 1; }
+    50% { opacity: .4; }
+  }
+
+  /* ── MAIN GRID ── */
+  main {
+    padding: 32px 36px;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: auto auto;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── TARJETA BASE ── */
+  .card {
+    background: rgba(200,230,245,0.05);
+    border: 1.5px solid rgba(200,230,245,0.12);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(200,230,245,0.45);
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  /* ── SEMÁFORO ── */
+  .semaforo-card {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+  }
+
+  .semaforo-cuerpo {
+    background: #1a1a1a;
+    border-radius: 40px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 110px;
+    margin: 8px 0 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+    position: relative;
+  }
+
+  .semaforo-cuerpo::before,
+  .semaforo-cuerpo::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 20px;
+    background: #333;
+    border-radius: 3px;
+  }
+  .semaforo-cuerpo::before { top: -18px; }
+  .semaforo-cuerpo::after { bottom: -18px; }
+
+  .luz {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    margin: 0 auto;
+    transition: background .15s, box-shadow .15s;
+    position: relative;
+  }
+
+  .luz.verde  { background: #0a2e14; }
+  .luz.amarillo { background: #2e1f04; }
+  .luz.rojo   { background: #2e0505; }
+
+  .luz.verde.on  {
+    background: var(--verde);
+    box-shadow: 0 0 24px 8px rgba(34,197,94,.7);
+  }
+  .luz.amarillo.on {
+    background: var(--amarillo);
+    box-shadow: 0 0 24px 8px rgba(245,158,11,.7);
+  }
+  .luz.rojo.on {
+    background: var(--rojo);
+    box-shadow: 0 0 24px 8px rgba(239,68,68,.7);
+  }
+
+  /* reflejo */
+  .luz::after {
+    content: '';
+    position: absolute;
+    top: 10px; left: 14px;
+    width: 20px; height: 12px;
+    background: rgba(255,255,255,.18);
+    border-radius: 50%;
+    transform: rotate(-30deg);
+  }
+
+  .estado-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    background: var(--gris-claro);
+    color: var(--gris-texto);
+    transition: background .4s, color .4s;
+    margin-top: 8px;
+  }
+
+  .estado-badge.seco    { background: var(--verde-bg);   color: #15803d; }
+  .estado-badge.medio   { background: var(--amarillo-bg); color: #b45309; }
+  .estado-badge.alto    { background: var(--rojo-bg);    color: #b91c1c; }
+
+  /* ── ESTADO PRINCIPAL ── */
+  .estado-card {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .estado-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .estado-item {
+    border: 1.5px solid rgba(200,230,245,0.12);
+    border-radius: 12px;
+    padding: 18px;
+    transition: border-color .4s, background .4s;
+  }
+  .estado-item.activo-verde  { border-color: var(--verde);   background: #052e16; }
+  .estado-item.activo-amarillo { border-color: var(--amarillo); background: #2d1a00; }
+  .estado-item.activo-rojo   { border-color: var(--rojo);    background: #2d0a0a; }
+
+  .estado-item-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: rgba(200,230,245,0.4);
+    margin-bottom: 6px;
+  }
+
+  .estado-item-valor {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .estado-item-desc {
+    font-size: 12px;
+    color: rgba(200,230,245,0.35);
+    margin-top: 4px;
+  }
+
+  /* ── HISTORIAL ── */
+  .historial-card {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .historial-card .historial-lista {
+    flex: 1;
+    max-height: 300px;
+  }
+
+  .historial-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .historial-lista::-webkit-scrollbar { width: 4px; }
+  .historial-lista::-webkit-scrollbar-track { background: transparent; }
+  .historial-lista::-webkit-scrollbar-thumb { background: var(--gris-borde); border-radius: 4px; }
+
+  .historial-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(200,230,245,0.07);
+    font-size: 13px;
+    color: rgba(200,230,245,0.8);
+    animation: slideIn .3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .historial-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .historial-hora {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: rgba(200,230,245,0.35);
+    min-width: 64px;
+  }
+
+  .historial-estado { font-weight: 500; flex: 1; }
+
+  .historial-valor {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: rgba(200,230,245,0.35);
+  }
+
+  .historial-vacio {
+    text-align: center;
+    color: rgba(200,230,245,0.3);
+    font-size: 13px;
+    padding: 24px 0;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1.5px solid rgba(200,230,245,0.12);
+    padding: 14px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: rgba(200,230,245,0.4);
+    letter-spacing: .5px;
+    background: #0d1b2a;
+  }
+
+  footer span { font-family: 'Space Mono', monospace; }
+
+  /* ── ALERTA ── */
+  .alerta-banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin: 0 36px 0;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    animation: slideIn .3s ease;
+  }
+  .alerta-banner.visible { display: flex; }
+  .alerta-banner.alto { background: var(--rojo-bg); color: #b91c1c; border: 1px solid #fca5a5; }
+  .alerta-banner.medio { background: var(--amarillo-bg); color: #b45309; border: 1px solid #fcd34d; }
+
+  /* ── DEMO MODE ── */
+  .demo-tag {
+    font-size: 10px;
+    background: #f0f0f0;
+    color: var(--gris-texto);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── SPLASH ── */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #0d1b2a;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    transition: opacity 0.6s ease;
+  }
+  #splash.ocultar { opacity: 0; pointer-events: none; }
+
+  .splash-content {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 14px;
+    animation: splashEntrada 0.9s ease forwards;
+  }
+  @keyframes splashEntrada {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .splash-icon {
+    width: 68px; height: 68px;
+    background: #c8e6f5;
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+  }
+  .splash-icon svg { width: 40px; height: 40px; }
+
+  .splash-nombre {
+    font-family: 'Space Mono', monospace;
+    font-size: 46px; font-weight: 700;
+    color: #fff; letter-spacing: 6px;
+  }
+  .splash-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: rgba(200,230,245,0.45);
+  }
+
+  .splash-barra-wrap {
+    width: 180px; height: 2px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px; overflow: hidden;
+    margin-top: 20px;
+  }
+  .splash-barra {
+    height: 100%; width: 0%;
+    background: #c8e6f5; border-radius: 2px;
+    transition: width 0.08s linear;
+  }
+
+  .splash-pregunta {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.85);
+    text-align: center;
+    line-height: 1.55;
+    margin-top: 10px;
+  }
+
+  .splash-btns {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .splash-btn-si {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 28px;
+    background: #c8e6f5;
+    border: none;
+    border-radius: 10px;
+    color: #0d1b2a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .splash-btn-si:hover { opacity: 0.88; transform: translateY(-1px); }
+  .splash-btn-si svg { transition: transform 0.2s; }
+  .splash-btn-si:hover svg { transform: translateX(3px); }
+
+  .splash-btn-no {
+    background: none;
+    border: none;
+    color: rgba(200,230,245,0.35);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    transition: color 0.2s;
+  }
+  .splash-btn-no:hover { color: rgba(200,230,245,0.6); }
+
+  #btn-ingresar {
+    position: absolute; top: 26px; right: 32px;
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 18px;
+    background: rgba(200,230,245,0.07);
+    border: 1.5px solid rgba(200,230,245,0.2);
+    border-radius: 8px;
+    color: #c8e6f5;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    opacity: 0;
+    animation: splashEntrada 0.7s ease 0.6s forwards;
+  }
+  #btn-ingresar:hover {
+    background: rgba(200,230,245,0.14);
+    border-color: rgba(200,230,245,0.4);
+  }
+  #btn-ingresar svg { transition: transform 0.2s; }
+  #btn-ingresar:hover svg { transform: translateX(3px); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    main {
+      grid-template-columns: 1fr;
+      padding: 20px 16px;
+    }
+    .semaforo-card { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 16px; }
+    header { padding: 14px 16px; }
+    footer { padding: 12px 16px; flex-direction: column; gap: 4px; }
+  }
+
+  /* ── PANTALLA UBICACIÓN ── */
+  #pantalla-ubicacion {
+    position: fixed; inset: 0; z-index: 9998;
+    background: #0d1b2a;
+    display: none;
+    align-items: center; justify-content: center;
+  }
+  #pantalla-ubicacion.visible {
+    display: flex;
+    animation: splashEntrada 0.5s ease forwards;
+  }
+  #pantalla-ubicacion.ocultar {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+  }
+
+  .ubic-content {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 14px;
+    width: 100%; max-width: 360px;
+    padding: 0 24px;
+    position: relative;
+  }
+
+  .ubic-back {
+    position: absolute; top: -48px; left: 24px;
+    display: flex; align-items: center; gap: 6px;
+    color: rgba(200,230,245,0.4);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer;
+    transition: color 0.2s;
+  }
+  .ubic-back:hover { color: rgba(200,230,245,0.8); }
+
+  .ubic-titulo {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px; font-weight: 700;
+    color: #fff; text-align: center;
+    margin-top: 4px;
+  }
+  .ubic-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; color: rgba(200,230,245,0.45);
+    text-align: center; line-height: 1.5;
+    margin-bottom: 6px;
+  }
+
+  .ubic-form {
+    display: flex; flex-direction: column;
+    gap: 14px; width: 100%;
+  }
+  .ubic-campo {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .ubic-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(200,230,245,0.45);
+  }
+  .ubic-select {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(200,230,245,0.07);
+    border: 1.5px solid rgba(200,230,245,0.18);
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c8e6f5' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .ubic-select option {
+    background: #0d2a3d;
+    color: #fff;
+  }
+  .ubic-select:focus {
+    border-color: rgba(200,230,245,0.5);
+    background-color: rgba(200,230,245,0.11);
+  }
+  #campo-muni {
+    animation: splashEntrada 0.35s ease forwards;
+  }
+  .ubic-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px;
+    background: #c8e6f5; border: none; border-radius: 10px;
+    color: #0d1b2a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-top: 4px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .ubic-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .ubic-btn svg { transition: transform 0.2s; }
+  .ubic-btn:hover svg { transform: translateX(3px); }
+
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-content">
+    <div class="splash-icon">
+      <svg viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="70" rx="35" fill="#0d1b2a"/>
+        <rect x="12" y="12" width="76" height="46" rx="23" fill="#c8e6f5"/>
+        <circle cx="35" cy="35" r="8" fill="#0d1b2a"/>
+        <circle cx="65" cy="35" r="8" fill="#0d1b2a"/>
+      </svg>
+    </div>
+    <div class="splash-nombre">SMAI</div>
+    <div class="splash-sub">Sistema de Monitoreo de Nivel · Las Compuertas</div>
+
+    <div class="splash-pregunta">
+      ¿Deseas saber en qué nivel<br>está el río en tu municipio?
+    </div>
+
+    <div class="splash-btns">
+      <button class="splash-btn-si" onclick="irAUbicacion()">
+        Sí
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA UBICACIÓN -->
+<div id="pantalla-ubicacion">
+  <div class="ubic-content">
+    <div class="ubic-back" onclick="volverSplash()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Volver
+    </div>
+    <div class="splash-icon" style="margin-bottom:4px">
+      <svg viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="70" rx="35" fill="#0d1b2a"/>
+        <rect x="12" y="12" width="76" height="46" rx="23" fill="#c8e6f5"/>
+        <circle cx="35" cy="35" r="8" fill="#0d1b2a"/>
+        <circle cx="65" cy="35" r="8" fill="#0d1b2a"/>
+      </svg>
+    </div>
+    <div class="ubic-titulo">¿Desde dónde consultas?</div>
+    <div class="ubic-sub">Ingresa el departamento y municipio que deseas monitorear</div>
+    <div class="ubic-form">
+      <div class="ubic-campo">
+        <label class="ubic-label">Departamento</label>
+        <select class="ubic-select" id="sel-depto" onchange="cargarMunicipios()">
+          <option value="">— Selecciona un departamento —</option>
+        </select>
+      </div>
+      <div class="ubic-campo" id="campo-muni" style="display:none">
+        <label class="ubic-label">Municipio</label>
+        <select class="ubic-select" id="sel-muni">
+          <option value="">— Selecciona un municipio —</option>
+        </select>
+      </div>
+      <button class="ubic-btn" id="btn-ver" onclick="confirmarUbicacion()" style="display:none">
+        Ver monitoreo
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="100" height="70" rx="35" fill="#0d1b2a"/>
+        <rect x="12" y="12" width="76" height="46" rx="23" fill="#c8e6f5"/>
+        <circle cx="35" cy="35" r="8" fill="#0d1b2a"/>
+        <circle cx="65" cy="35" r="8" fill="#0d1b2a"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">SMAI</div>
+      <div class="logo-sub">Sistema de Monitoreo de Nivel · Las Compuertas</div>
+    </div>
+  </div>
+  
+</header>
+
+<!-- ALERTA -->
+<div class="alerta-banner" id="alerta-banner">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <span id="alerta-texto"></span>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- SEMÁFORO: orden invertido → rojo arriba, amarillo medio, verde abajo -->
+  <div class="card semaforo-card">
+    <div class="card-title">Semáforo de nivel</div>
+    <div class="semaforo-cuerpo">
+      <div class="luz rojo"     id="luz-rojo"></div>
+      <div class="luz amarillo" id="luz-amarillo"></div>
+      <div class="luz verde"    id="luz-verde"></div>
+    </div>
+    <div class="estado-badge" id="estado-badge">— Sin datos —</div>
+  </div>
+
+  <!-- ESTADO ACTUAL -->
+  <div class="card estado-card">
+    <div class="card-title">Estado actual</div>
+    <div class="estado-grid">
+      <div class="estado-item" id="item-nivel">
+        <div class="estado-item-label">Nivel</div>
+        <div class="estado-item-valor" id="val-nivel">—</div>
+        <div class="estado-item-desc">Código recibido</div>
+      </div>
+      <div class="estado-item" id="item-estado">
+        <div class="estado-item-label">Estado</div>
+        <div class="estado-item-valor" id="val-estado" style="font-size:18px;margin-top:4px">—</div>
+        <div class="estado-item-desc">Condición del río</div>
+      </div>
+      <div class="estado-item" id="item-hora">
+        <div class="estado-item-label">Última lectura</div>
+        <div class="estado-item-valor" id="val-hora" style="font-size:18px;margin-top:4px">—</div>
+        <div class="estado-item-desc">Hora del sistema</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="card historial-card">
+    <div class="card-title">Historial de lecturas</div>
+    <div class="historial-lista" id="historial-lista">
+      <div class="historial-vacio">Esperando datos del sensor…</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <span>SMAI v1.0 · Sistema de Monitoreo de Nivel</span>
+  <span id="footer-hora">—</span>
+</footer>
+
+<script>
+  // ── ESTADO ──
+  let port = null;
+  let reader = null;
+  let modoDemo = true;
+  let demoInterval = null;
+  let totalLecturas = 0;
+
+  const ESTADOS = {
+    3:  { nombre: 'SECO',  color: 'verde',    clase: 'seco',  luz: 'verde' },
+    5:  { nombre: 'MEDIO', color: 'amarillo', clase: 'medio', luz: 'amarillo' },
+    10: { nombre: 'ALTO',  color: 'rojo',     clase: 'alto',  luz: 'rojo' }
+  };
+
+  // ── RELOJ FOOTER ──
+  setInterval(() => {
+    document.getElementById('footer-hora').textContent = new Date().toLocaleTimeString('es-CO');
+  }, 1000);
+
+  // ── ACTUALIZAR UI ──
+  function actualizarEstado(numero) {
+    const e = ESTADOS[numero];
+    if (!e) return;
+    totalLecturas++;
+
+    const hora = new Date().toLocaleTimeString('es-CO');
+
+    // Semáforo
+    ['verde','amarillo','rojo'].forEach(c => {
+      document.getElementById('luz-' + c).classList.remove('on');
+    });
+    document.getElementById('luz-' + e.luz).classList.add('on');
+
+    // Badge
+    const badge = document.getElementById('estado-badge');
+    badge.textContent = e.nombre;
+    badge.className = 'estado-badge ' + e.clase;
+
+    // Tarjetas
+    const colores = { verde: 'activo-verde', amarillo: 'activo-amarillo', rojo: 'activo-rojo' };
+    ['item-nivel','item-estado','item-hora'].forEach(id => {
+      const el = document.getElementById(id);
+      el.classList.remove('activo-verde','activo-amarillo','activo-rojo');
+      el.classList.add(colores[e.color]);
+    });
+
+    document.getElementById('val-nivel').textContent = numero;
+    document.getElementById('val-estado').textContent = e.nombre;
+    document.getElementById('val-hora').textContent = hora;
+
+    // Alerta
+    const banner = document.getElementById('alerta-banner');
+    const alertaTxt = document.getElementById('alerta-texto');
+    banner.className = 'alerta-banner';
+    if (numero === 10) {
+      banner.classList.add('visible','alto');
+      alertaTxt.textContent = '⚠ Nivel ALTO detectado — Se recomienda activar protocolo de evacuación en Las Compuertas.';
+    } else if (numero === 5) {
+      banner.classList.add('visible','medio');
+      alertaTxt.textContent = 'Nivel MEDIO — El río está en aumento. Mantener vigilancia.';
+    }
+
+    // Historial
+    agregarHistorial(numero, e, hora);
+  }
+
+  function agregarHistorial(numero, e, hora) {
+    const lista = document.getElementById('historial-lista');
+    const vacio = lista.querySelector('.historial-vacio');
+    if (vacio) vacio.remove();
+
+    const coloresHex = { verde: '#22c55e', amarillo: '#f59e0b', rojo: '#ef4444' };
+
+    const item = document.createElement('div');
+    item.className = 'historial-item';
+    item.innerHTML = `
+      <div class="historial-dot" style="background:${coloresHex[e.color]}"></div>
+      <span class="historial-hora">${hora}</span>
+      <span class="historial-estado">${e.nombre}</span>
+      <span class="historial-valor">Código ${numero}</span>
+    `;
+    lista.insertBefore(item, lista.firstChild);
+
+    // Máximo 50 entradas
+    while (lista.children.length > 50) lista.removeChild(lista.lastChild);
+  }
+
+  // ── DEMO MODE ──
+  function iniciarDemo() {
+    const secuencia = [3, 3, 5, 3, 10, 5, 10, 3, 5];
+    let i = 0;
+    actualizarEstado(secuencia[i]);
+    demoInterval = setInterval(() => {
+      i = (i + 1) % secuencia.length;
+      actualizarEstado(secuencia[i]);
+    }, 4000);
+  }
+
+  function detenerDemo() {
+    if (demoInterval) { clearInterval(demoInterval); demoInterval = null; }
+  }
+
+  // ── WEB SERIAL ──
+  async function conectarSerial() {
+    if (!('serial' in navigator)) {
+      alert('Tu navegador no soporta Web Serial API.\nUsa Google Chrome o Microsoft Edge.');
+      return;
+    }
+
+    if (port) {
+      await desconectarSerial();
+      return;
+    }
+
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+
+      detenerDemo();
+      modoDemo = false;
+      document.getElementById('demo-tag').style.display = 'none';
+      document.getElementById('btn-conectar').textContent = 'Desconectar';
+      document.getElementById('btn-conectar').classList.add('conectado');
+      document.getElementById('dot-conexion').classList.add('activo');
+      document.getElementById('txt-conexion').textContent = 'micro:bit conectada';
+
+      leerSerial();
+    } catch (err) {
+      console.error(err);
+      document.getElementById('dot-conexion').classList.add('error');
+      document.getElementById('txt-conexion').textContent = 'Error de conexión';
+    }
+  }
+
+  async function leerSerial() {
+    const decoder = new TextDecoderStream();
+    port.readable.pipeTo(decoder.writable);
+    reader = decoder.readable.getReader();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lineas = buffer.split('\n');
+        buffer = lineas.pop();
+        for (const linea of lineas) {
+          const num = parseInt(linea.trim());
+          if ([3, 5, 10].includes(num)) actualizarEstado(num);
+        }
+      }
+    } catch (err) {
+      console.warn('Serial cerrado:', err);
+    }
+  }
+
+  async function desconectarSerial() {
+    if (reader) { await reader.cancel(); reader = null; }
+    if (port)   { await port.close();   port = null; }
+
+    document.getElementById('btn-conectar').textContent = 'Conectar micro:bit';
+    document.getElementById('btn-conectar').classList.remove('conectado');
+    document.getElementById('dot-conexion').classList.remove('activo','error');
+    document.getElementById('txt-conexion').textContent = 'Sin conexión';
+    document.getElementById('demo-tag').style.display = '';
+
+    modoDemo = true;
+    iniciarDemo();
+  }
+
+  // ── DATOS COLOMBIA ──
+  const COLOMBIA = {
+    "Amazonas": ["Leticia","Puerto Nariño"],
+    "Antioquia": ["Medellín","Bello","Itagüí","Envigado","Apartadó","Turbo","Rionegro","Caucasia","Manizales","Montería"],
+    "Arauca": ["Arauca","Arauquita","Saravena","Tame"],
+    "Atlántico": ["Barranquilla","Soledad","Malambo","Sabanalarga","Manatí","Baranoa","Santo Tomás","Galapa","Palmar de Varela","Ponedera"],
+    "Bolívar": ["Cartagena","Magangué","Turbaco","Arjona","El Carmen de Bolívar","Mompós"],
+    "Boyacá": ["Tunja","Duitama","Sogamoso","Chiquinquirá","Paipa"],
+    "Caldas": ["Manizales","Villamaría","Chinchiná","La Dorada","Riosucio"],
+    "Caquetá": ["Florencia","San Vicente del Caguán","Puerto Rico","El Doncello"],
+    "Casanare": ["Yopal","Aguazul","Villanueva","Paz de Ariporo","Tauramena"],
+    "Cauca": ["Popayán","Santander de Quilichao","Puerto Tejada","Patía","Miranda"],
+    "Cesar": ["Valledupar","Aguachica","Bosconia","La Jagua de Ibirico","Codazzi"],
+    "Chocó": ["Quibdó","Istmina","Tadó","Riosucio","Condoto"],
+    "Córdoba": ["Montería","Cereté","Lorica","Sahagún","Tierralta","Montelíbano"],
+    "Cundinamarca": ["Bogotá D.C.","Soacha","Fusagasugá","Zipaquirá","Facatativá","Girardot","Chía","Mosquera","Madrid","Funza"],
+    "Guainía": ["Inírida"],
+    "Guaviare": ["San José del Guaviare","Calamar","El Retorno","Miraflores"],
+    "Huila": ["Neiva","Pitalito","Garzón","La Plata","Campoalegre"],
+    "La Guajira": ["Riohacha","Maicao","Uribia","Manaure","San Juan del Cesar"],
+    "Magdalena": ["Santa Marta","Ciénaga","Fundación","El Banco","Plato"],
+    "Meta": ["Villavicencio","Acacías","Granada","Puerto López","San Martín"],
+    "Nariño": ["Pasto","Tumaco","Ipiales","Túquerres","La Unión"],
+    "Norte de Santander": ["Cúcuta","Ocaña","Pamplona","Villa del Rosario","Los Patios"],
+    "Putumayo": ["Mocoa","Puerto Asís","Orito","Valle del Guamuez","San Miguel"],
+    "Quindío": ["Armenia","Calarcá","Montenegro","La Tebaida","Quimbaya"],
+    "Risaralda": ["Pereira","Dosquebradas","Santa Rosa de Cabal","La Virginia","Belén de Umbría"],
+    "San Andrés y Providencia": ["San Andrés","Providencia"],
+    "Santander": ["Bucaramanga","Floridablanca","Girón","Piedecuesta","Barrancabermeja","Socorro"],
+    "Sucre": ["Sincelejo","Corozal","Sampués","San Marcos","Tolú"],
+    "Tolima": ["Ibagué","Espinal","Melgar","Honda","Chaparral"],
+    "Valle del Cauca": ["Cali","Buenaventura","Palmira","Tuluá","Buga","Cartago","Jamundí","Yumbo"],
+    "Vaupés": ["Mitú"],
+    "Vichada": ["Puerto Carreño","La Primavera","Santa Rosalía"]
+  };
+
+  // ── SPLASH / UBICACIÓN ──
+  function irAUbicacion() {
+    const splash = document.getElementById('splash');
+    splash.classList.add('ocultar');
+    setTimeout(() => {
+      splash.style.display = 'none';
+      const ub = document.getElementById('pantalla-ubicacion');
+      ub.classList.add('visible');
+      // Poblar departamentos
+      const sel = document.getElementById('sel-depto');
+      Object.keys(COLOMBIA).sort().forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d; opt.textContent = d;
+        sel.appendChild(opt);
+      });
+    }, 600);
+  }
+
+  function cargarMunicipios() {
+    const depto = document.getElementById('sel-depto').value;
+    const campoMuni = document.getElementById('campo-muni');
+    const selMuni   = document.getElementById('sel-muni');
+    const btnVer    = document.getElementById('btn-ver');
+
+    selMuni.innerHTML = '<option value="">— Selecciona un municipio —</option>';
+    btnVer.style.display = 'none';
+
+    if (!depto) { campoMuni.style.display = 'none'; return; }
+
+    COLOMBIA[depto].forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m; opt.textContent = m;
+      selMuni.appendChild(opt);
+    });
+
+    campoMuni.style.display = 'flex';
+    selMuni.onchange = () => {
+      btnVer.style.display = selMuni.value ? 'flex' : 'none';
+    };
+  }
+
+  function volverSplash() {
+    const ub = document.getElementById('pantalla-ubicacion');
+    ub.classList.remove('visible');
+    ub.style.display = 'none';
+    const splash = document.getElementById('splash');
+    splash.style.display = 'flex';
+    splash.classList.remove('ocultar');
+  }
+
+  function confirmarUbicacion() {
+    const depto = document.getElementById('sel-depto').value;
+    const muni  = document.getElementById('sel-muni').value;
+    if (!depto || !muni) return;
+
+    document.querySelector('.logo-sub').textContent =
+      'Sistema de Monitoreo de Nivel · ' + muni + ', ' + depto;
+    document.querySelector('footer span').textContent =
+      'SMAI v1.0 · ' + muni + ', ' + depto;
+
+    const ub = document.getElementById('pantalla-ubicacion');
+    ub.classList.add('ocultar');
+    setTimeout(() => ub.style.display = 'none', 520);
+  }
+
+  // ── INICIO ──
+  iniciarDemo();
+</script>
+</body>
+</html>
